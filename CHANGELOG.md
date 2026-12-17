@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Fixed
+
+- The Action now installs on Windows runners, whose Git Bash no longer has
+  `unzip`: it unpacks the release zip with 7-Zip instead.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
@@ -34,5 +41,6 @@ First release:
 - Release archives for Linux and macOS on x86_64 and aarch64, and Windows on
   x86_64, each with a SHA-256 checksum and a Sigstore attestation bundle.
 
-[Unreleased]: https://github.com/exdsgift/oss-cells/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/exdsgift/oss-cells/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/exdsgift/oss-cells/releases/tag/v0.1.1
 [0.1.0]: https://github.com/exdsgift/oss-cells/releases/tag/v0.1.0

@@ -73,7 +73,14 @@ runs:
           exit 1
         fi
         case "$archive" in
-          *.zip) unzip -q "$archive" ;;
+          # Windows runners ship 7-Zip; unzip is no longer in their Git Bash.
+          *.zip)
+            if command -v unzip > /dev/null; then
+              unzip -q "$archive"
+            else
+              7z x -y "$archive" > /dev/null
+            fi
+            ;;
           *) tar -xzf "$archive" ;;
         esac
         echo "$install_dir/oss-cells-$version-$target" >> "$GITHUB_PATH"

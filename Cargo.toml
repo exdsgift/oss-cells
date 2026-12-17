@@ -1,6 +1,6 @@
 [package]
 name = "oss-cells"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 description = "Draw the open-source projects a GitHub account contributes to as a living pixel-art colony, a looping GIF for a profile README."
