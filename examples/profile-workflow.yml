@@ -1,0 +1,42 @@
+# Copy into your profile repository as .github/workflows/oss-cells.yml, then
+# embed this in its README.md:
+# <img src="cells/cells.gif" width="256" alt="Open-source projects I contribute to">
+name: oss-cells
+
+on:
+  schedule:
+    # Just after midnight UTC, clear of a git-koi workflow at 00:20.
+    - cron: "35 0 * * *"
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/oss-cells.yml]
+
+permissions:
+  contents: write
+
+concurrency: oss-cells
+
+jobs:
+  cells:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: exdsgift/oss-cells@v0
+        with:
+          output-dir: cells
+          # How many projects to draw, 1 through 16, the ones you contributed to most.
+          max-cells: 12
+      - name: Commit the colony if it changed
+        shell: bash
+        run: |
+          git add cells/cells.gif
+          if git diff --cached --quiet; then
+            echo "The colony is unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --message "oss-cells: redraw the colony"
+          # Another workflow, such as git-koi's, may have pushed in the meantime.
+          git pull --rebase --quiet
+          git push --quiet

@@ -1,0 +1,95 @@
+name: oss-cells
+description:
+  Draw the open-source projects a GitHub account contributes to as a living
+  pixel-art colony GIF for a profile README.
+branding:
+  icon: hexagon
+  color: purple
+
+inputs:
+  login:
+    description: Account whose open-source contributions to draw.
+    default: ${{ github.repository_owner }}
+  output-dir:
+    description: Folder, relative to the workspace, that receives cells.gif.
+    default: cells
+  max-cells:
+    description:
+      Most cells to draw, 1 through 16, one per repository owner. More cells
+      leave fewer colours for each logo.
+    default: "12"
+  token:
+    description:
+      Token for reading the account's public data. Keep the built-in token,
+      since the Action's process holds whatever token it is given and the
+      built-in one reaches only this repository, for this job.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download the oss-cells release this Action belongs to
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        version=$(grep -m1 '^version' "$GITHUB_ACTION_PATH/Cargo.toml" | cut -d'"' -f2)
+        # Written here rather than read from Cargo.toml, so a change to the crate's
+        # metadata cannot send the download, or its verification, anywhere else.
+        repository=exdsgift/oss-cells
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=x86_64-unknown-linux-musl ;;
+          Linux-ARM64) target=aarch64-unknown-linux-musl ;;
+          macOS-X64) target=x86_64-apple-darwin ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          Windows-X64) target=x86_64-pc-windows-msvc ;;
+          *)
+            echo "oss-cells has no build for $RUNNER_OS $RUNNER_ARCH; use ubuntu-latest" >&2
+            exit 1
+            ;;
+        esac
+        if [ "$RUNNER_OS" = Windows ]; then
+          archive="oss-cells-$version-$target.zip"
+        else
+          archive="oss-cells-$version-$target.tar.gz"
+        fi
+        install_dir="$RUNNER_TEMP/oss-cells"
+        mkdir -p "$install_dir"
+        if ! gh release download "v$version" --repo "$repository" --dir "$install_dir" \
+            --pattern "$archive" --pattern "$archive.sigstore.json"; then
+          echo "release v$version has no asset $archive; reference the Action at a release tag" >&2
+          exit 1
+        fi
+        cd "$install_dir"
+        # The attestation proves this repository's release workflow built the
+        # archive from the version's tag on a GitHub-hosted runner, and that the
+        # archive is intact. Its signature, not where the bundle came from, is what
+        # is trusted, and reading it from disk needs neither the attestation API
+        # nor any token permission.
+        if ! gh attestation verify "$archive" --bundle "$archive.sigstore.json" --repo "$repository" \
+            --signer-workflow "$repository/.github/workflows/release.yml" \
+            --source-ref "refs/tags/v$version" --deny-self-hosted-runners > /dev/null; then
+          echo "could not verify that $archive was built by $repository's release workflow from v$version; not running it" >&2
+          exit 1
+        fi
+        case "$archive" in
+          *.zip) unzip -q "$archive" ;;
+          *) tar -xzf "$archive" ;;
+        esac
+        echo "$install_dir/oss-cells-$version-$target" >> "$GITHUB_PATH"
+    - name: Collect the account's contributions and the owners' logos
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        CELLS_LOGIN: ${{ inputs.login }}
+      run:
+        oss-cells collect "$CELLS_LOGIN" --output
+        "$RUNNER_TEMP/oss-cells-snapshot"
+    - name: Render the colony
+      shell: bash
+      env:
+        CELLS_OUTPUT_DIR: ${{ inputs.output-dir }}
+        CELLS_MAX_CELLS: ${{ inputs.max-cells }}
+      run:
+        oss-cells render "$RUNNER_TEMP/oss-cells-snapshot" --output-dir
+        "$CELLS_OUTPUT_DIR" --max-cells "$CELLS_MAX_CELLS"

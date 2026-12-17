@@ -1,0 +1,42 @@
+name: End to end
+
+# Build oss-cells from this checkout, collect the repository owner's real contributions
+# and logos through GitHub's API and the projects' websites, render the colony, and
+# attach the result. Nothing is committed. The Action's own download path is proved by
+# the release workflow instead, against each new release.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Build
+        run: cargo +stable build --release --locked
+      - name: Collect the owner's contributions and logos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run:
+          ./target/release/oss-cells collect "$GITHUB_REPOSITORY_OWNER" --output
+          cells-snapshot
+      - name: Render the colony
+        run:
+          ./target/release/oss-cells render cells-snapshot --output-dir
+          cells-output
+      - name: Attach the snapshot and the colony
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cells
+          path: |
+            cells-snapshot/
+            cells-output/
+          if-no-files-found: error
