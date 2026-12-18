@@ -114,7 +114,7 @@ binary uploaded by hand, or replaced together with its checksum, fails.
   and dark themes. The same contributions always draw the same colony.
 
 A colony fills more of its frame than a koi does, so its GIF weighs more, about
-2.6 MB for ten cells against a koi's 0.6 MB.
+2.6 MB for ten cells and 3.7 MB for sixteen, against a koi's 0.6 MB.
 
 GitHub pauses scheduled workflows in a public repository after 60 days without
 activity such as a push. A colony changes only when your contributions do, so

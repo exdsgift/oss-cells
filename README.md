@@ -10,7 +10,10 @@ profile README as a looping GIF, made to sit next to a
 from the command line.
 
 <p align="center">
-  <img src="docs/cells.gif" width="256" alt="The author's colony: ten projects, each cell coloured from its logo" />
+  <img src="docs/cells.gif" width="256" alt="An example colony of sixteen AI projects, each cell coloured from its logo" />
+  <br />
+  <sub>An example colony: sixteen well-known AI projects, five of them trending
+  on GitHub in December 2026, with sample contribution counts from 1 to 500.</sub>
 </p>
 
 ## Repository Structure
